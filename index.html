@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eaf4ff">
+<title>Mis Gastos</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mis Gastos">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f8fc;color:#24364b;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#e8f3ff;padding:25px 20px 18px}
+h1{margin:0;color:#287bc1;font-size:27px}
+.sub{color:#71849a;font-size:13px;margin-top:5px}
+main{padding:18px;max-width:650px;margin:auto}
+.card{background:white;border-radius:17px;padding:17px;margin-bottom:15px;box-shadow:0 3px 15px #29486a0b}
+.tabs{display:flex;gap:9px;margin-bottom:17px}
+.tab,button{border:0;border-radius:12px;padding:12px;background:#e8f3ff;color:#287bc1;font-weight:600;cursor:pointer}
+.tab{flex:1}
+.tab.active,button.primary{background:#287bc1;color:white}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#f2f7fd;border-radius:13px;padding:14px}
+.stat small{color:#71849a}
+.stat strong{display:block;font-size:21px;margin-top:7px}
+h2{font-size:17px;margin:0 0 15px}
+label{display:block;font-size:13px;color:#71849a;margin:12px 0 6px}
+input,select{width:100%;padding:13px;border:1px solid #dce6f1;border-radius:10px;background:white;font-size:16px;color:#24364b}
+button.primary{width:100%;margin-top:15px;font-size:15px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.movement{padding:12px 0;border-bottom:1px solid #edf1f6}
+.movement:last-child{border:0}
+.muted{color:#8190a1;font-size:12px;margin-top:4px}
+.green{color:#188d69}.red{color:#d35b65}
+.bar{height:10px;background:#e8f0f8;border-radius:10px;overflow:hidden;margin-top:10px}
+.fill{height:100%;background:#65a9e8;border-radius:10px}
+.hidden{display:none!important}
+#lock{position:fixed;inset:0;background:#f0f6ff;z-index:5;display:flex;align-items:center;justify-content:center;padding:25px}
+.lockbox{background:white;border-radius:22px;padding:28px;width:100%;max-width:360px;text-align:center}
+.lockbox h1{margin-bottom:8px}
+.notice{font-size:12px;color:#71849a;line-height:1.5;margin-top:15px}
+</style>
+</head>
+<body>
+
+<div id="lock">
+  <div class="lockbox">
+    <h1>Mis Gastos</h1>
+    <p id="lockText">Crea tu contraseña privada</p>
+    <input id="password" type="password" placeholder="Contraseña" autocomplete="off">
+    <button class="primary" onclick="unlock()">Continuar</button>
+    <p id="error" class="red"></p>
+    <p class="notice">Tus datos se cifrarán y guardarán en este dispositivo.</p>
+  </div>
+</div>
+
+<header>
+  <h1>Mis Gastos</h1>
+  <div class="sub">Tu economía, bajo control</div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" onclick="changeAccount('Personal',this)">Personal</button>
+    <button class="tab" onclick="changeAccount('Común',this)">Cuenta común</button>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2>Resumen mensual</h2><span id="month"></span></div>
+    <div class="stats">
+      <div class="stat"><small>Ingresos</small><strong class="green" id="income">0,00 €</strong></div>
+      <div class="stat"><small>Gastos</small><strong class="red" id="expenses">0,00 €</strong></div>
+      <div class="stat"><small>Balance</small><strong id="balance">0,00 €</strong></div>
+      <div class="stat"><small>Presupuesto restante</small><strong id="remaining">0,00 €</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Añadir movimiento</h2>
+    <label>Tipo</label>
+    <select id="type"><option>Gasto</option><option>Ingreso</option></select>
+    <label>Importe (€)</label>
+    <input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00">
+    <label>Categoría</label>
+    <select id="category">
+      <option>Alimentación</option><option>Vivienda</option>
+      <option>Transporte</option><option>Salud</option>
+      <option>Ocio</option><option>Ropa</option>
+      <option>Suministros</option><option>Compras</option>
+      <option>Otros</option><option>Salario</option><option>Otros ingresos</option>
+    </select>
+    <label>Descripción</label>
+    <input id="description" placeholder="¿En qué consiste?">
+    <label>Fecha</label>
+    <input id="date" type="date">
+    <button class="primary" onclick="addMovement()">Guardar movimiento</button>
+  </div>
+
+  <div class="card">
+    <h2>Presupuesto mensual</h2>
+    <label>Límite de gastos (€)</label>
+    <input id="budget" type="number" min="0" step="0.01" placeholder="Ej. 1000">
+    <button class="primary" onclick="saveBudget()">Guardar presupuesto</button>
+    <div class="bar"><div class="fill" id="progress"></div></div>
+    <p class="muted" id="budgetText"></p>
+  </div>
+
+  <div class="card">
+    <h2>Gastos por categoría</h2>
+    <div id="charts" class="muted">Todavía no hay gastos.</div>
+  </div>
+
+  <div class="card">
+    <h2>Últimos movimientos</h2>
+    <div id="movements" class="muted">Todavía no hay movimientos.</div>
+  </div>
+
+  <button class="tab" onclick="backup()">Exportar copia de seguridad</button>
+  <button class="tab" onclick="lockApp()">Bloquear aplicación</button>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let account="Personal", data=null, key=null;
+const monthNow=()=>new Date().toISOString().slice(0,7);
+const euro=n=>Number(n).toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+const enc=new TextEncoder(), dec=new TextDecoder();
+
+async function derive(password,salt){
+ const material=await crypto.subtle.importKey("raw",enc.encode(password),"PBKDF2",false,["deriveKey"]);
+ return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function save(){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,enc.encode(JSON.stringify(data)));
+ localStorage.setItem("misGastos",JSON.stringify({
+  iv:Array.from(iv),cipher:Array.from(new Uint8Array(encrypted))
+ }));
+}
+async function unlock(){
+ try{
+  if(!crypto.subtle)throw Error("Abre la aplicación desde una dirección HTTPS segura.");
+  const p=$("password").value;
+  if(p.length<8)throw Error("Utiliza al menos 8 caracteres.");
+  const stored=localStorage.getItem("misGastos");
+  if(!stored){
+   const salt=crypto.getRandomValues(new Uint8Array(16));
+   key=await derive(p,salt);
+   data={movements:[],budgets:{}};
+   localStorage.setItem("misGastosSalt",JSON.stringify(Array.from(salt)));
+   await save();
+  }else{
+   const salt=new Uint8Array(JSON.parse(localStorage.getItem("misGastosSalt")));
+   key=await derive(p,salt);
+   const item=JSON.parse(stored);
+   const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(item.iv)},key,new Uint8Array(item.cipher));
+   data=JSON.parse(dec.decode(plain));
+  }
+  $("lock").classList.add("hidden");
+  $("password").value="";
+  $("error").textContent="";
+  $("date").value=new Date().toLocaleDateString("en-CA");
+  render();
+ }catch(e){$("error").textContent=e.message==="The operation failed for an operation-specific reason."?"Contraseña incorrecta.":e.message;}
+}
+function lockApp(){
+ key=null;data=null;
+ $("lock").classList.remove("hidden");
+ $("lockText").textContent="Introduce tu contraseña";
+}
+function changeAccount(a,el){
+ account=a;
+ document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+ el.classList.add("active");render();
+}
+function addMovement(){
+ const amount=Number($("amount").value);
+ if(!amount||amount<=0||!Number.isFinite(amount)){alert("Introduce un importe válido.");return;}
+ data.movements.unshift({
+  id:crypto.randomUUID(),account,type:$("type").value,
+  amount:Math.round(amount*100)/100,category:$("category").value,
+  description:$("description").value||$("category").value,
+  date:$("date").value||new Date().toLocaleDateString("en-CA")
+ });
+ $("amount").value="";$("description").value="";
+ save().then(render);
+}
+function saveBudget(){
+ const n=Number($("budget").value);
+ if(n<0||!Number.isFinite(n)){alert("Introduce un presupuesto válido.");return;}
+ data.budgets[account+"-"+monthNow()]=n;
+ save().then(render);
+}
+function render(){
+ if(!data)return;
+ const month=monthNow();
+ $("month").textContent=month;
+ const list=data.movements.filter(m=>m.account===account&&m.date.startsWith(month));
+ const inc=list.filter(m=>m.type==="Ingreso").reduce((s,m)=>s+m.amount,0);
+ const exp=list.filter(m=>m.type==="Gasto").reduce((s,m)=>s+m.amount,0);
+ const budget=data.budgets[account+"-"+month]||0;
+ $("income").textContent=euro(inc);
+ $("expenses").textContent=euro(exp);
+ $("balance").textContent=euro(inc-exp);
+ $("remaining").textContent=euro(budget-exp);
+ $("budget").value=budget||"";
+ $("progress").style.width=(budget?Math.min(100,exp/budget*100):0)+"%";
+ $("budgetText").textContent=budget?`${euro(exp)} gastados de ${euro(budget)} (${(exp/budget*100).toFixed(1)}%).`:"Configura tu presupuesto mensual.";
+ const groups={};
+ list.filter(m=>m.type==="Gasto").forEach(m=>groups[m.category]=(groups[m.category]||0)+m.amount);
+ $("charts").innerHTML=Object.entries(groups).length?Object.entries(groups).map(([name,value])=>`<div style="margin:12px 0"><div class="row"><span>${name}</span><b>${euro(value)}</b></div><div class="bar"><div class="fill" style="width:${exp?value/exp*100:0}%"></div></div></div>`).join(""):"Todavía no hay gastos.";
+ $("movements").innerHTML=data.movements.filter(m=>m.account===account).slice(0,30).map(m=>`<div class="movement"><div class="row"><b>${escapeHTML(m.description)}</b><b class="${m.type==="Ingreso"?"green":"red"}">${m.type==="Ingreso"?"+":"−"}${euro(m.amount)}</b></div><div class="muted">${escapeHTML(m.category)} · ${m.date}</div></div>`).join("")||"Todavía no hay movimientos.";
+}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function backup(){
+ if(!data)return;
+ const blob=new Blob([JSON.stringify({salt:localStorage.getItem("misGastosSalt"),encrypted:localStorage.getItem("misGastos")})],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="copia-mis-gastos.json";a.click();URL.revokeObjectURL(a.href);
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&key)lockApp();});
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("./sw.js")
+    .then(() => console.log("Mis Gastos está preparada para funcionar sin conexión"))
+    .catch(error => console.error("Error de instalación:", error));
+}
+</script>
+</body>
+</html>
